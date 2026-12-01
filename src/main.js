@@ -246,12 +246,11 @@ function buildCity(glow, logo) {
     const textCenter = 660;
     ctx.textAlign = 'center';
     ctx.fillStyle = '#fff2d2';
-    ctx.font = '54px Georgia';
-    ctx.fillText('DGS Creative LLC', textCenter, 92);
+    ctx.font = '68px Georgia';
+    ctx.fillText('DGS Creative, LLC', textCenter, 112, 620);
     ctx.fillStyle = '#e8c88a';
     ctx.font = 'bold 36px Arial';
-    ctx.fillText('WITH GRATITUDE', textCenter, 154);
-    ctx.fillText('FRISCO, TEXAS', textCenter, 203);
+    ctx.fillText('FRISCO, TEXAS', textCenter, 179);
   });
   sign.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   mesh(new THREE.PlaneGeometry(10.5, 2.625), new THREE.MeshBasicMaterial({ map: sign }), office, 0, 8, 4.08);
@@ -357,7 +356,7 @@ function animate(time) {
   if (local) {
     const landing = mode === 'arrived' ? 1 : state.landing;
     const arrivalDistance = mobile ? 70 : 36;
-    camera.position.set(-22 * (1 - landing), 7.5 + 42 * (1 - landing), arrivalDistance + 55 * (1 - landing));
+    camera.position.set(-12 * (1 - landing), 7.5 + 22 * (1 - landing), arrivalDistance + 30 * (1 - landing));
     camera.lookAt(0, 5.8, -4);
     camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * (mobile ? 0.2 : 0.16), innerWidth, innerHeight);
     if (moving) {

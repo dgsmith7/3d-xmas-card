@@ -216,7 +216,7 @@
       text-align: center;
       opacity: 0;
       transform: translateY(15px);
-      transition: opacity 1.8s, transform 1.8s;
+      transition: opacity 1s, transform 1s;
       pointer-events: none;
       visibility: hidden;
     }
@@ -226,10 +226,6 @@
       opacity: 1;
       transform: none;
       visibility: visible;
-    }
-
-    .final .eyebrow {
-      margin-bottom: 18px;
     }
 
     .final h2 {
@@ -242,9 +238,9 @@
 
     .final p.thanks {
       margin: 0 auto;
-      max-width: 530px;
-      font-size: 13px;
-      line-height: 1.8;
+      max-width: 650px;
+      font-size: 17px;
+      line-height: 1.65;
       color: #d2dae2;
     }
 
@@ -298,21 +294,12 @@
       background: var(--gold);
     }
 
-    .footer-note {
-      display: flex;
-      justify-content: space-between;
-      font-size: 9px;
-      letter-spacing: .13em;
-      text-transform: uppercase;
-      color: #8995a6;
-    }
-
     #arrival-glow {
       position: fixed;
       inset: 0;
       pointer-events: none;
       opacity: 0;
-      background: radial-gradient(ellipse at 50% 50%, #d6aa70, #8b6842 55%, #302a26);
+      background: radial-gradient(ellipse at 50% 50%, #ffffff, #edf5fa 55%, #cbd9e4);
       z-index: 1;
     }
 
@@ -439,13 +426,9 @@
       }
 
       .final p.thanks {
-        font-size: 12px;
+        font-size: 15px;
       }
 
-      .footer-note {
-        font-size: 8px;
-        letter-spacing: .04em;
-      }
     }
 
     @media (max-height: 650px) and (min-width: 701px) {
@@ -494,10 +477,9 @@
           alt="DGS Creative, LLC"></h1>
       <!-- <p class="description">From the quiet of the cosmos to the place we call home. A Christmas journey, with appreciation for you.</p> -->
       <button class="primary" id="start" disabled>Preparing your journey</button>
-      <!-- <span class="duration" id="duration">A 38-second journey around the world to Frisco</span> -->
+      <!-- <span class="duration" id="duration">An 18-second journey from northeastern North America to Frisco</span> -->
     </section>
     <section class="final" aria-label="Christmas greeting">
-      <p class="eyebrow">From Frisco, with appreciation</p>
       <h2>Peace on Earth<br>and <em>Good Will to All</em></h2>
       <p class="thanks">Thank you for your trust, your partnership, and the opportunity to work together. Wishing you a
         wonderful Christmas and a bright new year.</p>
@@ -515,8 +497,6 @@
       aria-valuenow="0">
       <div id="progress-fill"></div>
     </div>
-    <div class="footer-note"><span>Made for you, with gratitude</span><span>33.1507&#176; N &nbsp; 96.8236&#176;
-        W</span></div>
   </footer>
   <noscript>
     <style>

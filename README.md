@@ -1,8 +1,8 @@
 # DGS Creative LLC Christmas card
 
-A 38-second Three.js journey: from outer space, one complete spiral around Earth with rotation and descent progressing together toward Frisco, Texas, then a snowy holiday arrival at a stylized DGS Creative LLC office. Clouds are prominent at higher altitudes and soften during the final approach. The office opens onto a snowy forecourt, without a road.
+An 18-second Three.js journey: from high above northeastern North America, a gradual descent toward Frisco, Texas, followed by a short approach to a stylized DGS Creative LLC office. The globe view remains high enough to preserve the city-light detail before transitioning into the snowy studio scene. Clouds are prominent at higher altitudes and soften during the final approach.
 
-Earth includes geographically aligned night imagery: warm city lights appear on the dark side, fading out across the day/night boundary. The lighting places North Texas on the night side for the approach into Frisco; it is an artistic lighting setup, not a live time-of-day simulation. The final descent blends into a soft, warm city-light glow that clears to reveal the studio, without a destination dot, ring, or bullseye. Both Earth textures are embedded for offline viewing.
+Earth includes geographically aligned night imagery: warm city lights appear on the dark side, fading out across the day/night boundary. The lighting places North Texas on the night side for the approach into Frisco; it is an artistic lighting setup, not a live time-of-day simulation. The final descent blends into soft white clouds that clear to reveal the studio, without a destination dot, ring, or bullseye. Both Earth textures are embedded for offline viewing.
 
 The greeting is **"Peace on Earth and Good Will to All"**, with a thank-you message for your clients. The Frisco coordinates are geographic; the office and skyline are artistic representations, not an actual DGS Creative street address.
 
