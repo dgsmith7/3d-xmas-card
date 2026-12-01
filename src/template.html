@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050d19">
+  <meta name="description"
+    content="A Christmas journey around the world to Frisco. With appreciation, from DGS Creative LLC. Peace on Earth and Good Will to All.">
+  <title>A Christmas Journey | DGS Creative LLC</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --gold: #e8c88a;
+      --cream: #fff5e1;
+      --muted: #adb8c6;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #050d19;
+      color: var(--cream);
+      font-family: Arial, Helvetica, sans-serif;
+      overflow: hidden;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+    }
+
+    button:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--cream);
+      outline-offset: 6px;
+    }
+
+    #scene {
+      position: fixed;
+      inset: 0;
+    }
+
+    #scene canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .shade {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(90deg, rgba(3, 10, 21, .88), transparent 68%), linear-gradient(0deg, rgba(3, 10, 21, .95), transparent 27%);
+      transition: opacity 1.5s;
+    }
+
+    body.flying .shade {
+      opacity: .35;
+    }
+
+    body.arrived .shade {
+      opacity: 1;
+      background: linear-gradient(0deg, rgba(3, 10, 21, .94), transparent 65%), linear-gradient(180deg, #050d19aa, transparent 22%);
+    }
+
+    header {
+      position: fixed;
+      top: 36px;
+      left: 5vw;
+      right: 5vw;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 3;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 14px;
+      letter-spacing: .15em;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .brand-mark {
+      width: 70px;
+      height: 28px;
+      display: block;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    body:not(.flying):not(.arrived) .brand {
+      font-size: 20px;
+      gap: 16px;
+    }
+
+    body:not(.flying):not(.arrived) .brand-mark {
+      width: 100px;
+      height: 40px;
+    }
+
+    .edition {
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: .24em;
+      text-transform: uppercase;
+    }
+
+    .intro {
+      position: fixed;
+      left: 8vw;
+      top: 50%;
+      transform: translateY(-45%);
+      width: min(490px, 43vw);
+      text-align: center;
+      z-index: 2;
+      transition: opacity .8s, transform .8s;
+    }
+
+    .eyebrow {
+      text-transform: uppercase;
+      color: var(--gold);
+      font-size: 10px;
+      letter-spacing: .3em;
+      margin: 0 0 24px;
+    }
+
+    h1,
+    h2 {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-weight: 400;
+    }
+
+    h1 {
+      font-size: clamp(32px, 3.8vw, 54px);
+      line-height: 1.12;
+      letter-spacing: -.04em;
+      margin: 0 0 26px;
+    }
+
+    .intro-logo {
+      display: block;
+      width: min(280px, 100%);
+      height: auto;
+      margin: 20px auto 0;
+    }
+
+    h1 em,
+    h2 em {
+      color: var(--gold);
+      font-weight: 400;
+    }
+
+    .intro p.description {
+      max-width: 345px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.8;
+      margin: 0 0 34px;
+    }
+
+    .primary {
+      border: 1px solid var(--gold);
+      color: #0b1420;
+      background: var(--gold);
+      padding: 16px 23px;
+      font-size: 11px;
+      font-weight: bold;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+
+    .primary:hover {
+      background: #ffe1a7;
+    }
+
+    .primary:disabled {
+      opacity: .55;
+      cursor: wait;
+    }
+
+    .arrow {
+      padding-left: 24px;
+      font-size: 17px;
+    }
+
+    .duration {
+      display: block;
+      color: var(--muted);
+      font-size: 10px;
+      margin-top: 16px;
+      letter-spacing: .05em;
+    }
+
+    body.flying .intro,
+    body.arrived .intro {
+      opacity: 0;
+      transform: translateY(-40%);
+      pointer-events: none;
+      visibility: hidden;
+    }
+
+    .final {
+      position: fixed;
+      z-index: 2;
+      bottom: 145px;
+      left: 5vw;
+      right: 5vw;
+      text-align: center;
+      opacity: 0;
+      transform: translateY(15px);
+      transition: opacity 1.8s, transform 1.8s;
+      pointer-events: none;
+      visibility: hidden;
+    }
+
+    body.arrived .final,
+    body.fallback .final {
+      opacity: 1;
+      transform: none;
+      visibility: visible;
+    }
+
+    .final .eyebrow {
+      margin-bottom: 18px;
+    }
+
+    .final h2 {
+      font-size: clamp(34px, 4.3vw, 66px);
+      line-height: 1.12;
+      letter-spacing: -.03em;
+      margin: 0 0 17px;
+      text-shadow: 0 2px 24px #050d19;
+    }
+
+    .final p.thanks {
+      margin: 0 auto;
+      max-width: 530px;
+      font-size: 13px;
+      line-height: 1.8;
+      color: #d2dae2;
+    }
+
+    footer {
+      position: fixed;
+      bottom: 30px;
+      left: 5vw;
+      right: 5vw;
+      z-index: 3;
+    }
+
+    .footer-row {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 18px;
+      align-items: center;
+    }
+
+    .text-button {
+      background: none;
+      color: var(--cream);
+      border: 0;
+      padding: 8px 0;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .text-button:hover {
+      color: var(--gold);
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .progress {
+      height: 1px;
+      background: #ffffff20;
+      margin: 20px 0 15px;
+    }
+
+    .progress div {
+      width: 0;
+      height: 100%;
+      background: var(--gold);
+    }
+
+    .footer-note {
+      display: flex;
+      justify-content: space-between;
+      font-size: 9px;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+      color: #8995a6;
+    }
+
+    #arrival-glow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(ellipse at 50% 50%, #d6aa70, #8b6842 55%, #302a26);
+      z-index: 1;
+    }
+
+    #error {
+      position: fixed;
+      top: 105px;
+      left: 5vw;
+      right: 5vw;
+      color: var(--gold);
+      font-size: 13px;
+      z-index: 4;
+    }
+
+    body.fallback .intro {
+      display: none;
+    }
+
+    body.fallback .final {
+      bottom: 35%;
+    }
+
+    noscript {
+      position: fixed;
+      inset: 20% 10%;
+      font-family: Georgia, serif;
+      text-align: center;
+      font-size: 32px;
+    }
+
+    @media (max-width: 700px) {
+      header {
+        top: 24px;
+        gap: 12px;
+      }
+
+      .edition {
+        font-size: 8px;
+        letter-spacing: .12em;
+        text-align: right;
+        max-width: 48%;
+      }
+
+      .brand {
+        font-size: 10px;
+        gap: 8px;
+        letter-spacing: .05em;
+      }
+
+      .brand-mark {
+        width: 60px;
+        height: 24px;
+      }
+
+      body:not(.flying):not(.arrived) header {
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      body:not(.flying):not(.arrived) .brand {
+        font-size: 14px;
+        gap: 10px;
+      }
+
+      body:not(.flying):not(.arrived) .brand-mark {
+        width: 80px;
+        height: 32px;
+      }
+
+      body:not(.flying):not(.arrived) .edition {
+        flex-basis: 100%;
+        max-width: none;
+        text-align: left;
+      }
+
+      .edition {
+        min-width: 0;
+      }
+
+      .intro {
+        top: auto;
+        bottom: 155px;
+        transform: none;
+        width: 88vw;
+        left: 6vw;
+      }
+
+      h1 {
+        font-size: 32px;
+      }
+
+      .intro .eyebrow {
+        margin-bottom: 14px;
+      }
+
+      .intro p.description {
+        font-size: 12px;
+        max-width: 300px;
+        margin-bottom: 22px;
+      }
+
+      .shade {
+        background: linear-gradient(0deg, #050d19 12%, #050d19bb 40%, transparent 80%);
+      }
+
+      .controls {
+        gap: 12px;
+      }
+
+      .text-button {
+        font-size: 10px;
+      }
+
+      .footer-row {
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+
+      footer {
+        bottom: 22px;
+      }
+
+      .final {
+        bottom: 175px;
+      }
+
+      .final p.thanks {
+        font-size: 12px;
+      }
+
+      .footer-note {
+        font-size: 8px;
+        letter-spacing: .04em;
+      }
+    }
+
+    @media (max-height: 650px) and (min-width: 701px) {
+      h1 {
+        font-size: 40px;
+      }
+
+      .intro .eyebrow {
+        margin-bottom: 14px;
+      }
+
+      .intro p.description {
+        margin-bottom: 18px;
+      }
+
+      .final {
+        bottom: 120px;
+      }
+
+      .final h2 {
+        font-size: 42px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="scene" aria-hidden="true"></div>
+  <div id="arrival-glow" aria-hidden="true"></div>
+  <div class="shade"></div>
+  <header>
+    <div class="brand"><img class="brand-mark" src="../assets/DGSClogo.svg" width="70" height="28" alt=""> DGS Creative
+      LLC</div>
+    <div class="edition">Christmas <span id="year">2026</span> &nbsp; / &nbsp; Frisco, Texas</div>
+  </header>
+  <main>
+    <section class="intro" aria-label="Christmas card invitation">
+      <p class="eyebrow">We live in an amazing and dynamic world.</p>
+      <h1>Happy Holidays<br>to you from<img class="intro-logo" src="../assets/DGSClogo.svg" width="280" height="112"
+          alt="DGS Creative, LLC"></h1>
+      <!-- <p class="description">From the quiet of the cosmos to the place we call home. A Christmas journey, with appreciation for you.</p> -->
+      <button class="primary" id="start" disabled>Preparing your journey</button>
+      <!-- <span class="duration" id="duration">A 38-second journey around the world to Frisco</span> -->
+    </section>
+    <section class="final" aria-label="Christmas greeting">
+      <p class="eyebrow">From Frisco, with appreciation</p>
+      <h2>Peace on Earth<br>and <em>Good Will to All</em></h2>
+      <p class="thanks">Thank you for your trust, your partnership, and the opportunity to work together. Wishing you a
+        wonderful Christmas and a bright new year.</p>
+    </section>
+    <p id="error" role="alert" hidden></p>
+  </main>
+  <footer>
+    <div class="footer-row">
+      <div class="controls">
+        <button class="text-button" id="pause" hidden>Pause</button>
+        <button class="text-button" id="replay" hidden>Replay journey &#8634;</button>
+      </div>
+    </div>
+    <div class="progress" role="progressbar" aria-label="Journey progress" aria-valuemin="0" aria-valuemax="100"
+      aria-valuenow="0">
+      <div id="progress-fill"></div>
+    </div>
+    <div class="footer-note"><span>Made for you, with gratitude</span><span>33.1507&#176; N &nbsp; 96.8236&#176;
+        W</span></div>
+  </footer>
+  <noscript>
+    <style>
+      .intro,
+      .controls {
+        display: none;
+      }
+    </style>Peace on Earth and Good Will to All<br><small>With appreciation, DGS Creative LLC. Enable JavaScript to
+      enjoy the 3D journey.</small>
+  </noscript>
+  <script>/* CARD_SCRIPT */</script>
+</body>
+
+</html>
