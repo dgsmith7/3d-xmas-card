@@ -6,6 +6,8 @@ import { DURATION, flightState, smoothstep } from './flight.js';
 const $ = (id) => document.getElementById(id);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let renderer, globeScene, cityScene, camera, clouds, snow;
+let globeTarget, cityTarget, blendScene, blendCamera, blendMaterial;
+let globeCaptured = false;
 let ready = false;
 let elapsed = 0;
 let mode = 'intro';
@@ -13,8 +15,7 @@ let paused = false;
 let lastTime = 0;
 let frame = 0;
 const progressBar = document.querySelector('[role="progressbar"]');
-$('year').textContent = String(new Date().getFullYear());
-if (reducedMotion) {
+if (reducedMotion && $('duration')) {
   $('duration').textContent = 'Reduced motion enabled. Open the greeting without the flight.';
 }
 
@@ -180,64 +181,104 @@ function buildGlobe(texture, nightTexture, glow) {
   }), globeScene);
 }
 
-function buildingTexture() {
-  return canvasTexture(256, 512, (ctx, width, height) => {
-    ctx.fillStyle = '#152c40';
-    ctx.fillRect(0, 0, width, height);
-    for (let y = 12; y < height; y += 27) {
-      for (let x = 10; x < width; x += 26) {
-        ctx.fillStyle = random() > 0.35 ? (random() > 0.5 ? '#efca82' : '#a2c0cd') : '#22374b';
-        ctx.fillRect(x, y, 10, 15);
-      }
-    }
-  });
-}
-
 function buildCity(glow, logo) {
   cityScene = new THREE.Scene();
-  cityScene.fog = new THREE.FogExp2(0x0b192b, 0.006);
+  cityScene.background = canvasTexture(4, 512, (ctx, width, height) => {
+    const sky = ctx.createLinearGradient(0, 0, 0, height);
+    sky.addColorStop(0, '#08121e');
+    sky.addColorStop(0.55, '#172838');
+    sky.addColorStop(1, '#3a4951');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, width, height);
+  });
+  cityScene.fog = new THREE.FogExp2(0x1b2b37, 0.008);
   cityScene.add(stars(glow));
-  cityScene.add(new THREE.HemisphereLight(0xb7dcff, 0x27344a, 2.5));
-  const moon = new THREE.DirectionalLight(0xc7dfff, 2);
-  moon.position.set(-30, 55, 15);
+  cityScene.add(new THREE.HemisphereLight(0xabc4d5, 0x1f282b, 1.5));
+  const moon = new THREE.DirectionalLight(0xc1d4e0, 1.4);
+  moon.position.set(-20, 35, 18);
   cityScene.add(moon);
-  const warm = new THREE.PointLight(0xffc779, 160, 55, 1.5);
-  warm.position.set(0, 10, 12);
-  cityScene.add(warm);
-  const snowMaterial = new THREE.MeshStandardMaterial({ color: 0xd1dce7, roughness: 0.95 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x14283a, roughness: 0.8 });
-  const trim = new THREE.MeshStandardMaterial({ color: 0x42566a, metalness: 0.5, roughness: 0.5 });
-  const gold = new THREE.MeshBasicMaterial({ color: 0xffd493 });
-  const evergreen = new THREE.MeshStandardMaterial({ color: 0x123f39, roughness: 0.9 });
-  const ground = mesh(new THREE.PlaneGeometry(650, 650), snowMaterial, cityScene, 0, -0.04, 0);
+  const groundMaterial = new THREE.MeshStandardMaterial({ color: 0x647780, roughness: 0.95 });
+  const stone = new THREE.MeshStandardMaterial({ color: 0x8c9290, roughness: 0.9 });
+  const charcoal = new THREE.MeshStandardMaterial({ color: 0x202c30, roughness: 0.8 });
+  const metal = new THREE.MeshStandardMaterial({ color: 0x1c2528, metalness: 0.5, roughness: 0.5 });
+  const planting = new THREE.MeshStandardMaterial({ color: 0x253d39, roughness: 1 });
+  const warmLight = new THREE.MeshBasicMaterial({ color: 0xffd7a2 });
+  const ground = mesh(new THREE.PlaneGeometry(650, 650), groundMaterial, cityScene, 0, -0.04, 0);
   ground.rotation.x = -Math.PI / 2;
 
-  const windows = buildingTexture();
-  const cityMaterial = new THREE.MeshStandardMaterial({
-    map: windows, emissiveMap: windows, emissive: 0xffd8a0, emissiveIntensity: 0.45, roughness: 0.8,
-  });
-  for (let i = 0; i < 48; i++) {
-    const x = (random() - 0.5) * 170;
-    const z = -38 - random() * 85;
-    const h = 5 + random() * 23;
-    box(cityScene, x, h / 2, z, 4 + random() * 6, h, 5 + random() * 6, cityMaterial);
-  }
   const office = new THREE.Group();
   office.position.z = -4;
   cityScene.add(office);
-  box(office, 0, 5, 0, 13, 10, 8, dark);
-  box(office, 0, 10.05, 0, 13.6, 0.3, 8.6, snowMaterial);
-  box(office, 0, 0.15, 5, 16, 0.3, 5, trim);
-  const glass = new THREE.MeshStandardMaterial({
-    color: 0xf1c888, emissive: 0xffba58, emissiveIntensity: 0.65, roughness: 0.25, metalness: 0.2,
+  box(office, 0, 3.6, 0, 21, 7.2, 8, stone);
+  box(office, 0, 7.35, 0.7, 22, 0.3, 9.6, charcoal);
+  box(office, 0, 0.12, 4.7, 23, 0.24, 3, charcoal);
+
+  const wood = canvasTexture(512, 512, (ctx, width, height) => {
+    ctx.fillStyle = '#493e35';
+    ctx.fillRect(0, 0, width, height);
+    for (let x = 0; x < width; x += 20) {
+      ctx.fillStyle = x % 40 ? '#57483b' : '#4e4036';
+      ctx.fillRect(x + 2, 0, 16, height);
+      ctx.fillStyle = '#2c2d2b';
+      ctx.fillRect(x, 0, 2, height);
+      for (let i = 0; i < 7; i++) {
+        ctx.fillStyle = `rgba(218,184,140,${0.025 + random() * 0.045})`;
+        ctx.fillRect(x + 3 + random() * 12, 0, 0.5, height);
+      }
+    }
   });
-  for (const x of [-4.8, -2.6, 2.6, 4.8]) {
-    for (const y of [2.3, 5.3]) box(office, x, y, 4.03, 1.55, 1.9, 0.06, glass);
+  wood.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  mesh(new THREE.PlaneGeometry(8, 6.7), new THREE.MeshStandardMaterial({ map: wood, roughness: 0.9 }), office, -5.8, 3.6, 4.12);
+
+  const interior = canvasTexture(1024, 512, (ctx, width, height) => {
+    const light = ctx.createLinearGradient(0, 0, 0, height);
+    light.addColorStop(0, '#423c38');
+    light.addColorStop(0.48, '#806b53');
+    light.addColorStop(1, '#3d3c38');
+    ctx.fillStyle = light;
+    ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = '#2d3434';
+    ctx.fillRect(0, 360, width, 152);
+    ctx.fillStyle = '#554f42';
+    ctx.fillRect(110, 75, 12, 285);
+    ctx.fillRect(520, 75, 12, 285);
+    for (const y of [140, 230, 320]) ctx.fillRect(110, y, 422, 7);
+    for (let i = 0; i < 26; i++) {
+      const x = 130 + (i % 9) * 43;
+      const y = 105 + Math.floor(i / 9) * 90;
+      ctx.fillStyle = i % 3 === 0 ? '#aaa085' : '#5d665a';
+      ctx.fillRect(x, y, 9 + (i % 3) * 3, 35);
+    }
+    ctx.fillStyle = '#252d2d';
+    ctx.fillRect(620, 320, 260, 18);
+    ctx.fillRect(645, 338, 12, 48);
+    ctx.fillRect(842, 338, 12, 48);
+    for (const x of [295, 745]) {
+      const glowGradient = ctx.createRadialGradient(x, 108, 4, x, 108, 105);
+      glowGradient.addColorStop(0, 'rgba(255,218,156,.65)');
+      glowGradient.addColorStop(1, 'rgba(255,218,156,0)');
+      ctx.fillStyle = glowGradient;
+      ctx.fillRect(x - 105, 3, 210, 210);
+      ctx.fillStyle = '#252d2d';
+      ctx.fillRect(x - 1, 0, 2, 78);
+      ctx.beginPath();
+      ctx.ellipse(x, 83, 24, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f6d2a0';
+      ctx.fillRect(x - 15, 87, 30, 3);
+    }
+  });
+  interior.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  mesh(new THREE.PlaneGeometry(11, 5.6), new THREE.MeshBasicMaterial({ map: interior }), office, 3.8, 3.45, 4.12);
+  for (const x of [-1.7, 0.5, 2.7, 4.9, 7.1, 9.3]) {
+    box(office, x, 3.45, 4.3, 0.09, 5.7, 0.14, metal);
   }
-  box(office, 0, 1.7, 4.06, 2, 3.4, 0.1, glass);
-  box(office, 0, 1.7, 4.14, 0.1, 3.4, 0.05, trim);
+  for (const y of [0.65, 6.25]) box(office, 3.8, y, 4.4, 11.1, 0.1, 0.14, metal);
+  box(office, 3.8, 2.0, 4.4, 11.1, 0.07, 0.14, metal);
+  box(office, 8.65, 2.4, 4.5, 0.055, 0.55, 0.08, warmLight);
+
   const sign = canvasTexture(1024, 256, (ctx, width, height) => {
-    ctx.fillStyle = '#102133';
+    ctx.fillStyle = '#1c282b';
     ctx.fillRect(0, 0, width, height);
     ctx.strokeStyle = '#e8c88a';
     ctx.lineWidth = 3;
@@ -253,45 +294,23 @@ function buildCity(glow, logo) {
     ctx.fillText('FRISCO, TEXAS', textCenter, 179);
   });
   sign.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  mesh(new THREE.PlaneGeometry(10.5, 2.625), new THREE.MeshBasicMaterial({ map: sign }), office, 0, 8, 4.08);
-  for (let x = -6.5; x <= 6.5; x += 0.5) {
-    mesh(new THREE.SphereGeometry(0.055, 6, 4), gold, office, x, 10.3, 4.25);
-  }
-  const wreath = mesh(new THREE.TorusGeometry(0.7, 0.18, 8, 24), evergreen, office, 0, 4.7, 4.18);
-  mesh(new THREE.SphereGeometry(0.15, 8, 6), new THREE.MeshBasicMaterial({ color: 0xc64b49 }), wreath, 0, -0.6, 0.12);
-  function tree(x, z, height) {
-    const group = new THREE.Group();
-    group.position.set(x, 0, z);
-    cityScene.add(group);
-    mesh(new THREE.CylinderGeometry(0.18, 0.25, 1.2, 8), trim, group, 0, 0.6, 0);
-    for (let tier = 0; tier < 3; tier++) {
-      const y = height * (0.3 + tier * 0.23);
-      const radius = height * (0.29 - tier * 0.065);
-      mesh(new THREE.ConeGeometry(radius, height * 0.5, 12), evergreen, group, 0, y, 0);
-      mesh(new THREE.ConeGeometry(radius * 0.84, height * 0.35, 12), snowMaterial, group, 0, y + height * 0.08, 0);
-      for (let i = 0; i < 14; i++) {
-        const angle = i / 14 * Math.PI * 2;
-        mesh(new THREE.SphereGeometry(0.065, 6, 4), gold, group, Math.cos(angle) * radius * 0.87, y - height * 0.15, Math.sin(angle) * radius * 0.87);
-      }
-    }
-    mesh(new THREE.OctahedronGeometry(0.25), gold, group, 0, height * 1.02, 0);
-  }
-  tree(-10, 4, 8);
-  tree(10, 4, 8);
-  tree(-17, -10, 5);
-  tree(17, -12, 6);
-  for (const x of [-8, 8]) {
-    for (const z of [12, 28, 44]) {
-      mesh(new THREE.CylinderGeometry(0.06, 0.1, 3.5, 8), trim, cityScene, x, 1.75, z);
-      mesh(new THREE.SphereGeometry(0.28, 12, 8), gold, cityScene, x, 3.5, z);
+  mesh(new THREE.PlaneGeometry(7.2, 1.8), new THREE.MeshBasicMaterial({ map: sign }), office, -5.8, 4.6, 4.22);
+  box(office, -5.8, 6.65, 4.32, 7.5, 0.045, 0.08, warmLight);
+
+  for (const x of [-12.5, 12.5]) {
+    box(cityScene, x, 0.35, 1.5, 4, 0.7, 2.5, charcoal);
+    for (let i = 0; i < 18; i++) {
+      const shrub = mesh(new THREE.SphereGeometry(0.4, 8, 6), planting, cityScene,
+        x + (random() - 0.5) * 3.2, 0.9 + random() * 0.4, 1.5 + (random() - 0.5) * 1.5);
+      shrub.scale.set(1, 0.65 + random() * 0.35, 0.8);
     }
   }
   const positions = [];
-  for (let i = 0; i < 900; i++) positions.push((random() - 0.5) * 100, random() * 55, (random() - 0.5) * 110);
+  for (let i = 0; i < 400; i++) positions.push((random() - 0.5) * 100, random() * 55, (random() - 0.5) * 110);
   const snowGeometry = new THREE.BufferGeometry();
   snowGeometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   snow = new THREE.Points(snowGeometry, new THREE.PointsMaterial({
-    color: 0xffffff, size: 0.17, map: glow, transparent: true, opacity: 0.7, depthWrite: false,
+    color: 0xd9e6ef, size: 0.1, map: glow, transparent: true, opacity: 0.45, depthWrite: false,
   }));
   cityScene.add(snow);
 }
@@ -300,7 +319,6 @@ function updateUI(state) {
   const percent = Math.round(state.progress * 100);
   $('progress-fill').style.width = `${state.progress * 100}%`;
   progressBar.setAttribute('aria-valuenow', String(percent));
-  $('arrival-glow').style.opacity = String(state.arrivalGlow);
 }
 
 function finish() {
@@ -318,6 +336,7 @@ function start() {
   if (!ready) return;
   if (reducedMotion) { finish(); return; }
   elapsed = 0;
+  globeCaptured = false;
   mode = 'flying';
   paused = false;
   document.body.classList.remove('arrived');
@@ -333,6 +352,46 @@ function resize() {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
+  const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+  globeTarget.setSize(size.x, size.y);
+  cityTarget.setSize(size.x, size.y);
+  globeCaptured = false;
+}
+
+function renderGlobe(state, time, mobile) {
+  const idle = mode === 'intro' && !reducedMotion ? Math.sin(time * 0.00012) * 4 : 0;
+  const radius = state.radius + (mobile ? 10 * (1 - smoothstep(0, 0.3, state.progress)) : 0);
+  camera.position.copy(latLon(state.latitude, state.longitude + idle, radius));
+  camera.lookAt(0, 0, 0);
+  const intro = mode === 'intro';
+  const offsetX = intro && !mobile ? -innerWidth * 0.21 : 0;
+  const offsetY = intro && mobile ? innerHeight * 0.23 : 0;
+  camera.setViewOffset(innerWidth, innerHeight, offsetX, offsetY, innerWidth, innerHeight);
+  renderer.render(globeScene, camera);
+}
+
+function renderCity(state, mobile) {
+  const landing = mode === 'arrived' ? 1 : state.landing;
+  const arrivalDistance = mobile ? 64 : 36;
+  camera.position.set(-4 * (1 - landing), 6 + 6 * (1 - landing), arrivalDistance + 10 * (1 - landing));
+  camera.lookAt(0, 3.8, -4);
+  camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * (mobile ? 0.2 : 0.16), innerWidth, innerHeight);
+  renderer.render(cityScene, camera);
+}
+
+function prepareTransition() {
+  // Allocate targets and compile both output paths before the flight begins.
+  const state = flightState(DURATION * 0.8);
+  const mobile = innerWidth <= 700;
+  renderer.setRenderTarget(globeTarget);
+  renderGlobe(state, 0, mobile);
+  renderer.setRenderTarget(cityTarget);
+  renderCity(state, mobile);
+  renderer.setRenderTarget(null);
+  renderCity(state, mobile);
+  blendMaterial.uniforms.blend.value = 0.5;
+  renderer.render(blendScene, blendCamera);
+  renderGlobe(flightState(0), 0, mobile);
 }
 
 function animate(time) {
@@ -351,34 +410,32 @@ function animate(time) {
   if (moving) {
     clouds.rotation.y += dt * 0.003;
   }
-  const local = state.local || mode === 'arrived';
   const mobile = innerWidth <= 700;
-  if (local) {
-    const landing = mode === 'arrived' ? 1 : state.landing;
-    const arrivalDistance = mobile ? 70 : 36;
-    camera.position.set(-12 * (1 - landing), 7.5 + 22 * (1 - landing), arrivalDistance + 30 * (1 - landing));
-    camera.lookAt(0, 5.8, -4);
-    camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * (mobile ? 0.2 : 0.16), innerWidth, innerHeight);
-    if (moving) {
-      const positions = snow.geometry.attributes.position;
-      for (let i = 0; i < positions.count; i++) {
-        let y = positions.getY(i) - dt * (0.8 + (i % 7) * 0.14);
-        if (y < 0) y += 55;
-        positions.setY(i, y);
-      }
-      positions.needsUpdate = true;
+  if (state.studioBlend > 0 && moving) {
+    const positions = snow.geometry.attributes.position;
+    for (let i = 0; i < positions.count; i++) {
+      let y = positions.getY(i) - dt * (0.35 + (i % 7) * 0.07);
+      if (y < 0) y += 55;
+      positions.setY(i, y);
     }
-    renderer.render(cityScene, camera);
+    positions.needsUpdate = true;
+  }
+  if (state.studioBlend <= 0) {
+    renderGlobe(state, time, mobile);
+  } else if (state.studioBlend >= 1) {
+    renderCity(state, mobile);
   } else {
-    const idle = mode === 'intro' && !reducedMotion ? Math.sin(time * 0.00012) * 4 : 0;
-    const radius = state.radius + (mobile ? 10 * (1 - smoothstep(0, 0.3, state.progress)) : 0);
-    camera.position.copy(latLon(state.latitude, state.longitude + idle, radius));
-    camera.lookAt(0, 0, 0);
-    const intro = mode === 'intro';
-    const offsetX = intro && innerWidth > 700 ? -innerWidth * 0.21 : 0;
-    const offsetY = intro && innerWidth <= 700 ? innerHeight * 0.23 : 0;
-    camera.setViewOffset(innerWidth, innerHeight, offsetX, offsetY, innerWidth, innerHeight);
-    renderer.render(globeScene, camera);
+    if (!globeCaptured) {
+      // The globe is nearly stationary here, so one frame avoids a second 3D render per frame.
+      renderer.setRenderTarget(globeTarget);
+      renderGlobe(state, time, mobile);
+      globeCaptured = true;
+    }
+    renderer.setRenderTarget(cityTarget);
+    renderCity(state, mobile);
+    renderer.setRenderTarget(null);
+    blendMaterial.uniforms.blend.value = state.studioBlend;
+    renderer.render(blendScene, blendCamera);
   }
 }
 
@@ -386,6 +443,8 @@ function showError(error) {
   console.error('Christmas card rendering failed:', error);
   cancelAnimationFrame(frame);
   ready = false;
+  globeTarget?.dispose();
+  cityTarget?.dispose();
   renderer?.dispose();
   $('scene').replaceChildren();
   $('error').textContent = 'The 3D journey could not load in this browser. Your Christmas greeting is still here below.';
@@ -411,7 +470,39 @@ async function initialize() {
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
-    camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.02, 700);
+    camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.25, 700);
+    globeTarget = new THREE.WebGLRenderTarget(1, 1);
+    cityTarget = new THREE.WebGLRenderTarget(1, 1);
+    globeTarget.texture.colorSpace = THREE.SRGBColorSpace;
+    cityTarget.texture.colorSpace = THREE.SRGBColorSpace;
+    blendCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    blendMaterial = new THREE.ShaderMaterial({
+      uniforms: {
+        globe: { value: globeTarget.texture },
+        city: { value: cityTarget.texture },
+        blend: { value: 0 },
+      },
+      depthTest: false,
+      depthWrite: false,
+      toneMapped: false,
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = vec4(position.xy, 0.0, 1.0);
+        }`,
+      fragmentShader: `
+        uniform sampler2D globe;
+        uniform sampler2D city;
+        uniform float blend;
+        varying vec2 vUv;
+        void main() {
+          gl_FragColor = mix(texture2D(globe, vUv), texture2D(city, vUv), blend);
+          #include <colorspace_fragment>
+        }`,
+    });
+    blendScene = new THREE.Scene();
+    mesh(new THREE.PlaneGeometry(2, 2), blendMaterial, blendScene);
     $('scene').appendChild(renderer.domElement);
     renderer.domElement.addEventListener('webglcontextlost', (event) => {
       event.preventDefault();
@@ -432,6 +523,7 @@ async function initialize() {
     const glow = radialTexture();
     buildGlobe(texture, nightTexture, glow);
     buildCity(glow, logo);
+    prepareTransition();
     ready = true;
     $('start').disabled = false;
     $('start').innerHTML = reducedMotion ? 'Open your greeting <span class="arrow" aria-hidden="true">&#8594;</span>' : 'Begin the journey <span class="arrow" aria-hidden="true">&#8594;</span>';

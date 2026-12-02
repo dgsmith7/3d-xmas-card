@@ -6,8 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#050d19">
   <meta name="description"
-    content="A Christmas journey around the world to Frisco. With appreciation, from DGS Creative LLC. Peace on Earth and Good Will to All.">
-  <title>A Christmas Journey | DGS Creative LLC</title>
+    content="A Holiday journey to Frisco. With appreciation, from DGS Creative LLC. Peace on Earth and Goodwill to all.">
+  <title>A Holiday Journey | DGS Creative LLC</title>
   <style>
     :root {
       color-scheme: dark;
@@ -153,7 +153,7 @@
     }
 
     h1 em,
-    h2 em {
+    .final h2 span {
       color: var(--gold);
       font-weight: 400;
     }
@@ -167,9 +167,13 @@
     }
 
     .primary {
-      border: 1px solid var(--gold);
+      -webkit-appearance: none;
+      appearance: none;
+      border: 1px solid #e8c88a;
+      border-radius: 0;
       color: #0b1420;
-      background: var(--gold);
+      background-color: #e8c88a;
+      background-image: none;
       padding: 16px 23px;
       font-size: 11px;
       font-weight: bold;
@@ -177,13 +181,36 @@
       text-transform: uppercase;
     }
 
-    .primary:hover {
-      background: #ffe1a7;
+    @media (hover: hover) {
+      .primary:enabled:hover {
+        background-color: #ffe1a7;
+      }
+    }
+
+    .primary:enabled:active {
+      background-color: #d7b674;
     }
 
     .primary:disabled {
-      opacity: .55;
+      background-color: #aa9571;
+      border-color: #aa9571;
       cursor: wait;
+    }
+
+    @media (forced-colors: active) {
+
+      .primary,
+      .primary:enabled:hover,
+      .primary:enabled:active {
+        color: ButtonText;
+        background-color: ButtonFace;
+        border-color: ButtonText;
+      }
+
+      .primary:disabled {
+        color: GrayText;
+        border-color: GrayText;
+      }
     }
 
     .arrow {
@@ -292,15 +319,6 @@
       width: 0;
       height: 100%;
       background: var(--gold);
-    }
-
-    #arrival-glow {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      opacity: 0;
-      background: radial-gradient(ellipse at 50% 50%, #ffffff, #edf5fa 55%, #cbd9e4);
-      z-index: 1;
     }
 
     #error {
@@ -463,26 +481,23 @@
 
 <body>
   <div id="scene" aria-hidden="true"></div>
-  <div id="arrival-glow" aria-hidden="true"></div>
   <div class="shade"></div>
   <header>
     <div class="brand"><img class="brand-mark" src="../assets/DGSClogo.svg" width="70" height="28" alt=""> DGS Creative
       LLC</div>
-    <div class="edition">Christmas <span id="year">2026</span> &nbsp; / &nbsp; Frisco, Texas</div>
+    <div class="edition">Frisco, Texas</div>
   </header>
   <main>
-    <section class="intro" aria-label="Christmas card invitation">
+    <section class="intro" aria-label="Holiday card invitation">
       <p class="eyebrow">We live in a world full of choices.</p>
       <h1>Happy Holidays<br>to you from<img class="intro-logo" src="../assets/DGSClogo.svg" width="280" height="112"
           alt="DGS Creative, LLC"></h1>
-      <!-- <p class="description">From the quiet of the cosmos to the place we call home. A Christmas journey, with appreciation for you.</p> -->
       <button class="primary" id="start" disabled>Preparing your journey</button>
-      <!-- <span class="duration" id="duration">An 18-second journey from northeastern North America to Frisco</span> -->
     </section>
     <section class="final" aria-label="Christmas greeting">
-      <h2>Peace on Earth<br>and <em>Good Will to All</em></h2>
+      <h2>Peace on Earth and<br><span>Goodwill to all</span></h2>
       <p class="thanks">Thank you for your trust, your partnership, and the opportunity to work together. Wishing you a
-        wonderful Christmas and a bright new year.</p>
+        wonderful Holiday Season and a bright New Year.</p>
     </section>
     <p id="error" role="alert" hidden></p>
   </main>
@@ -504,7 +519,7 @@
       .controls {
         display: none;
       }
-    </style>Peace on Earth and Good Will to All<br><small>With appreciation, DGS Creative LLC. Enable JavaScript to
+    </style>Peace on Earth and Goodwill to all<br><small>With appreciation, DGS Creative LLC. Enable JavaScript to
       enjoy the 3D journey.</small>
   </noscript>
   <script>/* CARD_SCRIPT */</script>

@@ -21,23 +21,21 @@ test('flight descends from northeastern North America toward Frisco', () => {
     assert.ok(Math.abs(rotationFraction - descentFraction) < 0.00001);
   }
   assert.ok(Math.abs(approachEnd.radius - 7.8) < 0.00001);
-  assert.equal(approachEnd.local, false);
+  assert.ok(approachEnd.studioBlend > 0 && approachEnd.studioBlend < 1);
   assert.equal(flightState(DURATION).landing, 1);
-  assert.equal(flightState(DURATION).local, true);
+  assert.equal(flightState(DURATION).studioBlend, 1);
 });
 
-test('cloud transition builds on approach, hides the studio scene cut, then clears', () => {
-  const glow = (progress) => flightState(DURATION * progress).arrivalGlow;
-  assert.equal(glow(0.75), 0);
-  assert.ok(glow(0.77) > 0);
-  assert.ok(glow(0.79) > glow(0.77));
-  for (const progress of [0.799, 0.8, 0.801]) {
-    assert.equal(glow(progress), 1);
-  }
-  assert.ok(glow(0.84) < glow(0.82));
-  assert.equal(glow(0.86), 0);
-  assert.equal(glow(0), 0);
-  assert.equal(glow(1), 0);
+test('studio gradually crossfades over the globe without a flash or scene cut', () => {
+  const blend = (progress) => flightState(DURATION * progress).studioBlend;
+  assert.equal(blend(0.75), 0);
+  assert.ok(blend(0.77) > 0);
+  assert.ok(blend(0.79) > blend(0.77));
+  assert.ok(blend(0.8) > 0 && blend(0.8) < 1);
+  assert.ok(blend(0.84) > blend(0.8));
+  assert.equal(blend(0.86), 1);
+  assert.equal(blend(0), 0);
+  assert.equal(blend(1), 1);
 });
 
 test('clouds remain prominent at high altitude and soften during descent', () => {
@@ -53,7 +51,7 @@ test('studio approach is shorter and begins after the globe transition', () => {
   assert.ok(DURATION < 24);
   assert.ok(DURATION * 0.2 < 24 * 0.2);
   assert.ok(flightState(DURATION * 0.8).landing < 0.00001);
-  assert.equal(flightState(DURATION * 0.8).local, true);
+  assert.ok(flightState(DURATION * 0.8).studioBlend > 0);
   assert.equal(flightState(DURATION).landing, 1);
 });
 

@@ -1,4 +1,4 @@
-export const DURATION = 18;
+export const DURATION = 13;
 export const FRISCO = { latitude: 33.1507, longitude: -96.8236 };
 
 export function smoothstep(start, end, value) {
@@ -17,7 +17,6 @@ export function flightState(seconds) {
     radius: 19 - 11.2 * approach,
     cloudOpacity: 0.95 - 0.79 * smoothstep(0.55, 0.95, approach),
     landing,
-    local: progress >= 0.8,
-    arrivalGlow: smoothstep(0.75, 0.799, progress) * (1 - smoothstep(0.801, 0.86, progress)),
+    studioBlend: smoothstep(0.75, 0.86, progress),
   };
 }
